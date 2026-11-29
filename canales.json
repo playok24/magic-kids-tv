@@ -23,6 +23,12 @@
       "logo": "https://playok24.github.io/magic-kids-tv/www/canal-casa-grande.png",
       "url": "https://183.giatvcdn.com/giatv/giatv-cgtveplus/cgtveplus/chunks.m3u8",
       "epg": false
+    },
+    {
+      "nombre": "Canal Siete",
+      "logo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0b/Nuevo_logo_de_la_Televisi%C3%B3n_P%C3%BAblica_%28en_color_y_sin_fondo%29.png/960px-Nuevo_logo_de_la_Televisi%C3%B3n_P%C3%BAblica_%28en_color_y_sin_fondo%29.png?utm_source=es.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "url": "https://cdn-zapster-ros.trapemn.tv:1936/zapster-hls/tvpublica.stream/playlist.m3u8",
+      "epg": false
     }
   ]
 }
