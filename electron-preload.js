@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
   installUpdate: function(){ ipcRenderer.send("install-update"); },
   onStreamChanged: function(cb){ ipcRenderer.on("stream-changed", function(e, i){ cb(i); }); },
   setStream: function(i){ ipcRenderer.send("stream:set", i); },
+  setStreamUrls: function(urls){ ipcRenderer.send("stream:urls", urls); },
   getStream: function(){ return ipcRenderer.invoke("stream:get"); }
 });
 

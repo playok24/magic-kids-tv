@@ -1,0 +1,22 @@
+{
+  "canales": [
+    {
+      "nombre": "Magic Kids",
+      "logo": "https://playok24.github.io/magic-kids-tv/www/canal-magic-kids.png",
+      "url": "https://183.giatvcdn.com/giatv/giatv-magicplus/magicplus/chunks.m3u8",
+      "epg": true
+    },
+    {
+      "nombre": "Locomotion",
+      "logo": "https://playok24.github.io/magic-kids-tv/www/canal-locomotion.png",
+      "url": "http://146.19.49.197:81/live/loco_hi/index.m3u8",
+      "epg": false
+    },
+    {
+      "nombre": "Casa Grande TV",
+      "logo": "https://playok24.github.io/magic-kids-tv/www/canal-casa-grande.png",
+      "url": "https://183.giatvcdn.com/giatv/giatv-cgtveplus/cgtveplus/chunks.m3u8",
+      "epg": false
+    }
+  ]
+}

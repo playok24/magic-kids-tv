@@ -19,9 +19,9 @@ const STREAMS = [
   "http://146.19.49.197:81/live/loco_hi/index.m3u8",
   "https://183.giatvcdn.com/giatv/giatv-cgtveplus/cgtveplus/chunks.m3u8"
 ];
-/* Default = indice 0 (magicplus / Magic Kids). Locomotion (1) es un HLS propio
-   en http, distinto al CDN de los otros dos canales. El valor de arranque es fijo, no se sondea nada.
-   El usuario puede elegir otro con los botones. */
+/* Valores de arranque. El renderer manda las URLs reales desde canales.json
+   (servido por GitHub Pages) con "stream:urls", asi que agregar, quitar o
+   cambiar canales no requiere instalar una version nueva. Default = indice 0. */
 let currentStreamIndex = 0;
 function getCurrentStreamUrl(){
   return STREAMS[currentStreamIndex] || STREAMS[0];
@@ -328,6 +328,18 @@ autoUpdater.on("update-available", function(){
 
 autoUpdater.on("update-downloaded", function(){
   if(mainWindow) mainWindow.webContents.send("update-downloaded");
+});
+
+/* El renderer recarga canales.json al abrir y cuando vuelve el foco, y manda
+   aca la lista vigente. Se reemplaza el contenido del array (no la referencia)
+   porque getCurrentStreamUrl y el proxy ya lo usan. */
+ipcMain.on("stream:urls", function(e, urls){
+  if (!Array.isArray(urls) || !urls.length) return;
+  var valid = urls.filter(function(u){ return typeof u === "string" && /^https?:\/\//i.test(u); });
+  if (!valid.length) return;
+  STREAMS.length = 0;
+  valid.forEach(function(u){ STREAMS.push(u); });
+  if (currentStreamIndex >= STREAMS.length) currentStreamIndex = 0;
 });
 
 ipcMain.on("stream:set", function(e, idx){

@@ -547,7 +547,7 @@ body.light #cast-modal .box .close-sub{background:rgba(0,0,0,0.06);color:#555}
 <div id="header-bar">
   <img class="logo" src="www/Magic Kids Logo.png" alt="Logo">
   <span class="title">Magic Kids Television</span>
-  <span class="version" id="version-label">v1.5.8</span>
+  <span class="version" id="version-label">v1.5.9</span>
   <button id="update-btn" onclick="window.electronAPI&&window.electronAPI.installUpdate()">ACTUALIZAR</button>
   <span class="greeting" id="greeting"><span id="greeting-text"></span><button id="theme-toggle" onclick="toggleTheme()">&#127769;</button><button id="logout-btn" title="Salir">&#9210; SALIR</button></span>
 </div>
@@ -739,24 +739,71 @@ const STREAM="http://127.0.0.1:12345/stream";
    El CDN directo queda como respaldo si el HLS local falla. */
 const LOCAL_HLS="http://127.0.0.1:12345/hls/playlist.m3u8";
 function _d8(x){var t=atob(x);return t.split("").reverse().join("");}
-const HLS_FALLBACKS=[
-  _d8("OHUzbS5za251aGMvc3VscGNpZ2FtL3N1bHBjaWdhbS12dGFpZy92dGFpZy9tb2MubmRjdnRhaWcuMzgxLy86c3B0dGg="),
-  _d8("OHUzbS54ZWRuaS9paF9vY29sL2V2aWwvMTg6NzkxLjk0LjkxLjY0MS8vOnB0dGg="),
-  _d8("OHUzbS5za251aGMvc3VscGV2dGdjL3N1bHBldnRnYy12dGFpZy92dGFpZy9tb2MubmRjdnRhaWcuMzgxLy86c3B0dGg=")
-];
-/* Canales de la barra lateral. "epg" indica si tiene grilla de programacion
-   propia: hoy solo Magic Kids publica programacion.json; los otros dos no. */
+/* Canales por defecto (funcionan sin red). Al abrir, y cada vez que vuelve el
+   foco, se reemplazan con los de canales.json en GitHub Pages: asi se pueden
+   agregar, quitar o modificar canales sin instalar una version nueva. Logo
+   local para los defaults; los que vienen del JSON pueden usar una URL. */
 const CANALES=[
-  {nombre:"Magic Kids",logo:"www/canal-magic-kids.png",epg:true},
-  {nombre:"Locomotion",logo:"www/canal-locomotion.png",epg:false},
-  {nombre:"Casa Grande TV",logo:"www/canal-casa-grande.png",epg:false}
+  {nombre:"Magic Kids",logo:"www/canal-magic-kids.png",url:_d8("OHUzbS5za251aGMvc3VscGNpZ2FtL3N1bHBjaWdhbS12dGFpZy92dGFpZy9tb2MubmRjdnRhaWcuMzgxLy86c3B0dGg="),epg:true},
+  {nombre:"Locomotion",logo:"www/canal-locomotion.png",url:_d8("OHUzbS54ZWRuaS9paF9vY29sL2V2aWwvMTg6NzkxLjk0LjkxLjY0MS8vOnB0dGg="),epg:false},
+  {nombre:"Casa Grande TV",logo:"www/canal-casa-grande.png",url:_d8("OHUzbS5za251aGMvc3VscGV2dGdjL3N1bHBldnRnYy12dGFpZy92dGFpZy9tb2MubmRjdnRhaWcuMzgxLy86c3B0dGg="),epg:false}
 ];
+const HLS_FALLBACKS=CANALES.map(function(c){ return c.url; });
 var currentStream=0;
 function getFallback(){ return HLS_FALLBACKS[currentStream] || HLS_FALLBACKS[0]; }
 
+const CANALES_JSON_URL="https://playok24.github.io/magic-kids-tv/canales.json";
+var _cfgFingerprint="";
+var _cfgLoadedAt=0;
+function _cfgFp(list){ return JSON.stringify(list.map(function(c){ return [c.nombre,c.url,!!c.epg]; })); }
+var _defaultCfgFp=_cfgFp(CANALES);
+function loadCanalesConfig(){
+  var now=Date.now();
+  if(now-_cfgLoadedAt<60000) return;  // no repetir en cada cambio de foco
+  _cfgLoadedAt=now;
+  fetch(CANALES_JSON_URL+"?t="+now, {cache:"no-store"})
+    .then(function(r){ if(!r||!r.ok)return null; return r.json(); })
+    .then(function(cfg){ applyCanalesConfig(cfg); })
+    .catch(function(){});
+}
+function applyCanalesConfig(cfg){
+  if(!cfg || !Array.isArray(cfg.canales) || !cfg.canales.length) return;
+  var list=[];
+  cfg.canales.forEach(function(c){
+    if(!c || !c.nombre || !c.url) return;
+    if(!/^https?:\/\//i.test(c.url)) return;
+    list.push({nombre:String(c.nombre),logo:c.logo?String(c.logo):"",url:String(c.url),epg:!!c.epg});
+  });
+  if(!list.length) return;
+  var fp=_cfgFp(list);
+  if(fp===_cfgFingerprint) return;
+  /* Tambien reinicia en el primer arranque si el JSON trae otra URLdistinta
+     a la de los defaults (por ejemplo, un canal cambiado mientras la app
+     estaba cerrada). El logo no cuenta: en local es ruta y en remoto URL. */
+  var changed=!!_cfgFingerprint || fp!==_defaultCfgFp;
+  _cfgFingerprint=fp;
+
+  CANALES.length=0; list.forEach(function(c){ CANALES.push(c); });
+  HLS_FALLBACKS.length=0; CANALES.forEach(function(c){ HLS_FALLBACKS.push(c.url); });
+  /* Avisa al main: ahi es donde ffmpeg baja la URL para el HLS local y el Cast. */
+  try{if(window.electronAPI&&window.electronAPI.setStreamUrls)window.electronAPI.setStreamUrls(CANALES.map(function(c){return c.url;}));}catch(e){}
+
+  var outOfRange=currentStream>=CANALES.length;
+  if(outOfRange) currentStream=0;
+  renderChannelBar();
+  renderProgramacion();
+
+  if(changed || outOfRange){
+    /* La lista cambio (o el canal elegido desaparecio): se reinicia ffmpeg con
+       la URL nueva y se vuelve a cargar el player. */
+    try{if(window.electronAPI&&window.electronAPI.setStream)window.electronAPI.setStream(currentStream);}catch(e){}
+    startPrimary();
+  }
+}
+
 const PROG_JSON_URL="https://playok24.github.io/magic-kids-tv/programacion.json?t="+Date.now();
 const VERSION_JSON_URL="https://playok24.github.io/magic-kids-tv/version.json?t="+Date.now();
-  const APP_VERSION="1.5.8";
+  const APP_VERSION="1.5.9";
 
 if(window.electronAPI&&window.electronAPI.getVersion&&document.getElementById("version-label")){
   window.electronAPI.getVersion().then(function(v){
@@ -1500,6 +1547,13 @@ function initStreamSwitch(){
   });}}catch(e){}
 }
 initStreamSwitch();
+
+/* Config remota de canales: se lee al abrir y se refresca al volver el foco o
+   cada 5 minutos. Si nadie cambio canales.json no pasa nada (fingerprint). */
+loadCanalesConfig();
+window.addEventListener("focus", loadCanalesConfig);
+document.addEventListener("visibilitychange", function(){ if(!document.hidden) loadCanalesConfig(); });
+setInterval(loadCanalesConfig, 300000);
 
 document.getElementById("mute").onclick=function(){video.muted=!video.muted;this.textContent=video.muted?"🔊 UNMUTE":"🔇 MUTE";};
 document.getElementById("volup").onclick=()=>{volSlider.value=Math.min(100,parseInt(volSlider.value)+10);volSlider.oninput();};
