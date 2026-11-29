@@ -16,11 +16,11 @@ let streamProcs = [];
 const PROXY_PORT = 12345;
 const STREAMS = [
   "https://183.giatvcdn.com/giatv/giatv-magicplus/magicplus/chunks.m3u8",
-  "https://183.giatvcdn.com/giatv/giatv-iguana/iguana/chunks.m3u8",
+  "http://146.19.49.197:81/live/loco_hi/index.m3u8",
   "https://183.giatvcdn.com/giatv/giatv-cgtveplus/cgtveplus/chunks.m3u8"
 ];
-/* Default = indice 0 (magicplus / Magic Kids). Iguana (1) puede dar 404 cuando
-   no hay transmision activa. El valor de arranque es fijo, no se sondea nada.
+/* Default = indice 0 (magicplus / Magic Kids). Locomotion (1) es un HLS propio
+   en http, distinto al CDN de los otros dos canales. El valor de arranque es fijo, no se sondea nada.
    El usuario puede elegir otro con los botones. */
 let currentStreamIndex = 0;
 function getCurrentStreamUrl(){
